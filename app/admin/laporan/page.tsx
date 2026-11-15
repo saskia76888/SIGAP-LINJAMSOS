@@ -33,8 +33,26 @@ export default function LaporanPage() {
       const bansos = bansosRes.data || []
       const bencana = bencanaRes.data || []
 
+      // [BARU] Cari peserta dari usulan-usulan ini yang sudah dinonaktifkan (disetujui Kabid)
+      // Hanya membaca. Kalau kosong atau gagal, tampilan tetap seperti biasa
+      const nonaktifMap: Record<string, string> = {}
+      if (bansos.length > 0) {
+        const { data: nonaktifRows } = await supabase
+          .from("penerima_bansos")
+          .select("usulan_id, alasan_nonaktif")
+          .in("usulan_id", bansos.map((d: any) => d.id))
+          .eq("status_kepesertaan", "nonaktif")
+          .is("deleted_at", null)
+
+        ;(nonaktifRows || []).forEach((row: any) => {
+          if (row.usulan_id && !nonaktifMap[row.usulan_id]) {
+            nonaktifMap[row.usulan_id] = row.alasan_nonaktif || "-"
+          }
+        })
+      }
+
       const semua = [
-        ...bansos.map((d: any) => ({ ...d, jenis: "Bansos", judul: d.nama_warga })),
+        ...bansos.map((d: any) => ({ ...d, jenis: "Bansos", judul: d.nama_warga, nonaktif: nonaktifMap[d.id] || null })),
         ...bencana.map((d: any) => ({ ...d, jenis: "Bencana", judul: d.lokasi })),
       ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
 
@@ -100,6 +118,9 @@ export default function LaporanPage() {
       case "disetujui":
         return "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
       case "ditolak":
+        return "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+      // [BARU] Peserta sudah dinonaktifkan
+      case "dinonaktifkan":
         return "bg-rose-500/10 text-rose-400 border border-rose-500/20"
       default:
         return "bg-gray-500/10 text-gray-400 border border-gray-500/20"
@@ -246,9 +267,13 @@ export default function LaporanPage() {
                     <td className="py-4 px-6 font-bold">{item.judul}</td>
                     <td className="py-4 px-6 font-mono text-purple-600 dark:text-purple-400 font-bold">{item.no_tiket}</td>
                     <td className="py-4 px-6">
-                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase ${getStatusBadge(item.status)}`}>
-                        {item.status || "baru"}
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wider uppercase ${getStatusBadge(item.nonaktif ? "dinonaktifkan" : item.status)}`}>
+                        {item.nonaktif ? "dinonaktifkan" : item.status || "baru"}
                       </span>
+                      {/* [BARU] Alasan penonaktifan */}
+                      {item.nonaktif && (
+                        <p className="text-[10px] text-rose-500 mt-1 font-medium">{item.nonaktif}</p>
+                      )}
                     </td>
                     <td className="py-4 px-6 text-right opacity-60 font-medium">
                       {new Date(item.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'short', year: 'numeric' })}

@@ -526,7 +526,6 @@ export default function ApprovalPage() {
                   {raw.desil_verifikasi >= 6 && (
                     <>
                       <DetailRow label="Penyakit kronis (hasil periksa petugas)" value={raw.penyakit_kronis === true ? "Ya" : raw.penyakit_kronis === false ? "Tidak" : ""} />
-                      <DetailRow label="Nama penyakit (isian RT/RW)" value={raw.penyakit} />
                     </>
                   )}
                 </Section>

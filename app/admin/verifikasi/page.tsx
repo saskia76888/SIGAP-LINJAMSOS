@@ -11,6 +11,8 @@ type LaporanItem = {
   created_at: string
   jenis: "bansos" | "bencana"
   raw: any
+  // [BARU] Alasan penonaktifan kalau peserta usulan ini sudah dinonaktifkan dan disetujui Kabid
+  nonaktif?: string | null
 }
 
 // [BARU] Format tanggal dari database (yyyy-mm-dd) jadi "17 Agustus 1990"
@@ -61,6 +63,25 @@ export default function VerifikasiPage() {
         .order("created_at", { ascending: false }),
     ])
 
+    // [BARU] Cari peserta dari usulan-usulan ini yang sudah dinonaktifkan (disetujui Kabid)
+    // Hanya membaca. Kalau kosong atau gagal, tampilan tetap seperti biasa
+    const bansosIds = (bansosRes.data || []).map((item: any) => item.id)
+    const nonaktifMap: Record<string, string> = {}
+    if (bansosIds.length > 0) {
+      const { data: nonaktifRows } = await supabase
+        .from("penerima_bansos")
+        .select("usulan_id, alasan_nonaktif")
+        .in("usulan_id", bansosIds)
+        .eq("status_kepesertaan", "nonaktif")
+        .is("deleted_at", null)
+
+      ;(nonaktifRows || []).forEach((row: any) => {
+        if (row.usulan_id && !nonaktifMap[row.usulan_id]) {
+          nonaktifMap[row.usulan_id] = row.alasan_nonaktif || "-"
+        }
+      })
+    }
+
     const bansosItems: LaporanItem[] = (bansosRes.data || []).map((item: any) => ({
       id: item.id,
       no_tiket: item.no_tiket,
@@ -69,6 +90,7 @@ export default function VerifikasiPage() {
       created_at: item.created_at,
       jenis: "bansos",
       raw: item,
+      nonaktif: nonaktifMap[item.id] || null,
     }))
 
     const bencanaItems: LaporanItem[] = (bencanaRes.data || []).map((item: any) => ({
@@ -219,6 +241,13 @@ export default function VerifikasiPage() {
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Ditolak
           </span>
         )
+      // [BARU] Peserta sudah dinonaktifkan
+      case "dinonaktifkan":
+        return (
+          <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Dinonaktifkan
+          </span>
+        )
       default:
         return (
           <span className="px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 bg-gray-50 text-gray-700 border border-gray-200 dark:bg-gray-700/40 dark:text-gray-300 dark:border-gray-600">
@@ -367,7 +396,11 @@ export default function VerifikasiPage() {
                       {new Date(item.created_at).toLocaleDateString("id-ID", { day: 'numeric', month: 'short', year: 'numeric' })}
                     </td>
                     <td className="py-4 px-6">
-                      {getStatusBadge(item.status)}
+                      {getStatusBadge(item.nonaktif ? "dinonaktifkan" : item.status)}
+                      {/* [BARU] Alasan penonaktifan */}
+                      {item.nonaktif && (
+                        <p className="text-[10px] text-rose-600 dark:text-rose-300 mt-1 font-medium">{item.nonaktif}</p>
+                      )}
                     </td>
                     <td className="py-4 px-6 text-right">
                       <button 
@@ -405,7 +438,7 @@ export default function VerifikasiPage() {
                 </span>
                 <h2 className="text-lg font-bold text-[#1e1b4b] dark:text-white mt-2 capitalize">{selected.judul}</h2>
                 <p className="text-xs text-gray-400 dark:text-gray-500 font-mono mt-0.5">Tiket: {selected.no_tiket}</p>
-                <div className="mt-2">{getStatusBadge(selected.status)}</div>
+                <div className="mt-2">{getStatusBadge(selected.nonaktif ? "dinonaktifkan" : selected.status)}</div>
               </div>
               <button onClick={closeDetail} className="w-8 h-8 rounded-full bg-gray-100 dark:bg-white/10 text-gray-500 dark:text-gray-300 flex items-center justify-center hover:bg-gray-200 dark:hover:bg-white/20 transition-colors">✕</button>
             </div>
@@ -413,6 +446,14 @@ export default function VerifikasiPage() {
             {/* [BARU] Rincian lengkap usulan BPJS PBI */}
             {selected.jenis === "bansos" && (
               <div className="space-y-5">
+                {/* [BARU] Info penonaktifan */}
+                {selected.nonaktif && (
+                  <div className="rounded-xl border border-rose-200 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-500/10 p-3.5">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300 mb-1">Peserta Dinonaktifkan</p>
+                    <p className="text-xs text-rose-800 dark:text-rose-200">{selected.nonaktif}</p>
+                  </div>
+                )}
+
                 <Section title="Data Kepala Keluarga">
                   <DetailRow label="No. KK" value={selected.raw.no_kk} />
                   <DetailRow label="NIK Kepala Keluarga" value={selected.raw.nik_kepala_keluarga} />
@@ -457,10 +498,6 @@ export default function VerifikasiPage() {
                   />
                   <DetailRow label="Diusulkan oleh" value={selected.raw.users?.nama ? `${selected.raw.users.nama}${selected.raw.users?.wilayah ? ` (${selected.raw.users.wilayah})` : ""}` : ""} />
                 </Section>
-                <Section title="Kesehatan (khusus desil 6-10)">
-                  <DetailRow label="Nama penyakit (isian RT/RW)" value={selected.raw.penyakit} />
-                </Section>
-
 
                 <div className="space-y-3">
                   <h3 className="text-[11px] font-bold uppercase tracking-wider text-purple-700 dark:text-purple-300">Berkas Persyaratan</h3>

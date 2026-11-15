@@ -12,6 +12,8 @@ type RiwayatItem = {
   status: string
   created_at: string
   jenis: "bansos" | "bencana"
+  // [BARU] Alasan penonaktifan kalau peserta usulan ini sudah dinonaktifkan dan disetujui Kabid
+  nonaktif?: string | null
 }
 
 export default function RtRwDashboard() {
@@ -59,6 +61,29 @@ export default function RtRwDashboard() {
           .eq("rt_rw_id", user.id),
       ])
 
+      // [BARU] Cari peserta dari usulan-usulan ini yang sudah dinonaktifkan (disetujui Kabid)
+      // Kalau akun ini tidak boleh membaca penerima_bansos, hasilnya kosong dan tampilan tetap seperti biasa
+      const bansosIds = (bansosRes.data || []).map((item: any) => item.id)
+      const nonaktifMap: Record<string, { alasan: string; jumlah: number }> = {}
+      if (bansosIds.length > 0) {
+        const { data: nonaktifRows } = await supabase
+          .from("penerima_bansos")
+          .select("usulan_id, alasan_nonaktif")
+          .in("usulan_id", bansosIds)
+          .eq("status_kepesertaan", "nonaktif")
+          .is("deleted_at", null)
+
+        ;(nonaktifRows || []).forEach((row: any) => {
+          if (!row.usulan_id) return
+          const sudah = nonaktifMap[row.usulan_id]
+          if (sudah) {
+            sudah.jumlah += 1
+          } else {
+            nonaktifMap[row.usulan_id] = { alasan: row.alasan_nonaktif || "-", jumlah: 1 }
+          }
+        })
+      }
+
       const bansosItems: RiwayatItem[] = (bansosRes.data || []).map((item: any) => ({
         id: item.id,
         no_tiket: item.no_tiket,
@@ -67,6 +92,11 @@ export default function RtRwDashboard() {
         status: item.status,
         created_at: item.created_at,
         jenis: "bansos",
+        nonaktif: nonaktifMap[item.id]
+          ? nonaktifMap[item.id].jumlah > 1
+            ? `${nonaktifMap[item.id].alasan} (+${nonaktifMap[item.id].jumlah - 1} peserta lain)`
+            : nonaktifMap[item.id].alasan
+          : null,
       }))
 
       const bencanaItems: RiwayatItem[] = (bencanaRes.data || []).map((item: any) => ({
@@ -134,6 +164,9 @@ export default function RtRwDashboard() {
       case "selesai":
       case "disetujui":
         return darkMode ? "bg-emerald-950/60 text-emerald-300 border border-emerald-800" : "bg-emerald-50 text-emerald-700 border border-emerald-100"
+      // [BARU] Peserta sudah dinonaktifkan
+      case "dinonaktifkan":
+        return darkMode ? "bg-rose-950/60 text-rose-300 border border-rose-800" : "bg-rose-50 text-rose-700 border border-rose-100"
       default:
         return darkMode ? "bg-slate-800 text-slate-300 border border-slate-700" : "bg-gray-50 text-gray-600 border border-gray-100"
     }
@@ -350,6 +383,12 @@ export default function RtRwDashboard() {
                         <p className="text-[11px] text-gray-400 mt-0.5">
                           {item.keterangan} &middot; <span className="font-mono text-blue-500 font-bold">{item.no_tiket}</span>
                         </p>
+                        {/* [BARU] Info penonaktifan untuk RT/RW */}
+                        {item.nonaktif && (
+                          <p className={`text-[11px] font-semibold mt-0.5 ${darkMode ? "text-rose-300" : "text-rose-600"}`}>
+                            Dinonaktifkan: {item.nonaktif}
+                          </p>
+                        )}
                       </div>
                     </div>
 
@@ -386,8 +425,8 @@ export default function RtRwDashboard() {
                         </button>
                       )}
 
-                      <span className={`text-[10px] font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider ${getStatusClass(item.status)}`}>
-                        {item.status}
+                      <span className={`text-[10px] font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider ${getStatusClass(item.nonaktif ? "dinonaktifkan" : item.status)}`}>
+                        {item.nonaktif ? "dinonaktifkan" : item.status}
                       </span>
                     </div>
                   </div>

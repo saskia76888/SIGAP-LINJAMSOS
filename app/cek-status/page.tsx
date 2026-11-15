@@ -55,6 +55,8 @@ function CekStatusContent() {
 
   const [nomorTiket, setNomorTiket] = useState(tiketParam)
   const [data, setData] = useState<Usulan | null>(null)
+  // [BARU] Info penonaktifan peserta dari usulan ini (kalau ada dan boleh dibaca akun yang sedang login)
+  const [nonaktifInfo, setNonaktifInfo] = useState<{ alasan: string; tanggal: string | null; jumlah: number } | null>(null)
   const [loading, setLoading] = useState(false)
   const [dicari, setDicari] = useState(false)
   const [error, setError] = useState("")
@@ -67,6 +69,7 @@ function CekStatusContent() {
     setLoading(true)
     setError("")
     setDicari(true)
+    setNonaktifInfo(null)
 
     const { data: row, error: err } = await supabase
       .from("usulan_bansos")
@@ -79,6 +82,25 @@ function CekStatusContent() {
       setData(null)
     } else {
       setData(row as Usulan | null)
+
+      // [BARU] Cek apakah peserta dari usulan ini sudah dinonaktifkan.
+      // Kalau akun tidak boleh membaca tabel penerima_bansos, hasilnya kosong dan tampilan tetap biasa.
+      if (row?.id) {
+        const { data: nonaktifRows } = await supabase
+          .from("penerima_bansos")
+          .select("alasan_nonaktif, nonaktif_at")
+          .eq("usulan_id", row.id)
+          .eq("status_kepesertaan", "nonaktif")
+          .is("deleted_at", null)
+
+        if (nonaktifRows && nonaktifRows.length > 0) {
+          setNonaktifInfo({
+            alasan: (nonaktifRows[0] as any).alasan_nonaktif || "-",
+            tanggal: (nonaktifRows[0] as any).nonaktif_at || null,
+            jumlah: nonaktifRows.length,
+          })
+        }
+      }
     }
     setLoading(false)
   }
@@ -227,6 +249,26 @@ function CekStatusContent() {
                     </p>
                     <p className="text-xs text-gray-600 leading-relaxed pt-0.5">
                       {alasanTolak || "Pengajuan belum dapat diproses. Silakan hubungi RT/RW atau petugas untuk melengkapi berkas."}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ) : nonaktifInfo ? (
+              // [BARU] Peserta dari usulan ini sudah dinonaktifkan dan disetujui Kabid
+              <div className="bg-white border border-rose-100 rounded-3xl p-6 sm:p-8 shadow-sm space-y-3">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-rose-500">Status Pengajuan</h3>
+                <div className="flex gap-3 items-start">
+                  <div className="w-7 h-7 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 text-xs font-bold">!</div>
+                  <div className="space-y-1">
+                    <h4 className="text-xs font-bold text-gray-900">Kepesertaan Dinonaktifkan</h4>
+                    {nonaktifInfo.tanggal && (
+                      <p className="text-[11px] text-gray-400 font-medium">
+                        {formatTanggal(nonaktifInfo.tanggal)}, {formatJam(nonaktifInfo.tanggal)}
+                      </p>
+                    )}
+                    <p className="text-xs text-gray-600 leading-relaxed pt-0.5">
+                      Alasan: {nonaktifInfo.alasan}
+                      {nonaktifInfo.jumlah > 1 ? ` (+${nonaktifInfo.jumlah - 1} peserta lain dari usulan ini)` : ""}
                     </p>
                   </div>
                 </div>
