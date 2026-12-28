@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
+import BencanaDetailTambahan from "@/app/components/bencana/BencanaDetailTambahan"
 
 // ===== Fungsi bantu: memasukkan peserta yang disetujui ke penerima_bansos =====
 type PesertaUsulan = {
@@ -555,6 +556,8 @@ export default function ApprovalPage() {
                 <DetailRow label="Jumlah KK Terdampak" value={raw.jumlah_kk_terdampak} />
                 <DetailRow label="Kebutuhan Mendesak" value={raw.kebutuhan_mendesak} />
                 <DetailRow label="RT/RW Pelapor" value={pengusul} />
+                {/* [BARU] Data tambahan laporan bencana dan berkas resmi (nomor surat, PDF surat, SK) */}
+                <BencanaDetailTambahan raw={raw} />
               </div>
             )}
 

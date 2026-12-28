@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react"
 import { supabase } from "@/lib/supabase"
 import { Eye } from "lucide-react"
+import BencanaDetailTambahan from "@/app/components/bencana/BencanaDetailTambahan"
+import BencanaAksiPetugas from "@/app/components/bencana/BencanaAksiPetugas"
 
 type LaporanItem = {
   id: string
@@ -533,6 +535,11 @@ export default function VerifikasiPage() {
               </div>
             )}
 
+            {/* [BARU] Data tambahan laporan bencana (waktu, wilayah, korban, kerusakan, foto KK) */}
+            {selected.jenis === "bencana" && (
+              <BencanaDetailTambahan raw={selected.raw} berkasResmi={false} />
+            )}
+
             {/* Aksi Verifikasi */}
             <div className="border-t border-gray-100 dark:border-gray-700/60 pt-4 space-y-4">
               {selected.jenis === "bansos" ? (
@@ -621,40 +628,21 @@ export default function VerifikasiPage() {
                   )}
                 </>
               ) : (
-                /* Laporan bencana: tetap memakai form status lama */
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">Update Status Laporan</label>
-                    <select 
-                      value={statusBaru} 
-                      onChange={(e) => setStatusBaru(e.target.value)} 
-                      className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-gray-700 rounded-xl px-4 py-3 text-xs font-semibold text-gray-900 dark:text-gray-100 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 transition-all uppercase"
-                    >
-                      {statusOptions.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1.5 uppercase tracking-wide">Catatan Verifikasi (Opsional)</label>
-                    <textarea
-                      value={catatan} 
-                      onChange={(e) => setCatatan(e.target.value)} 
-                      rows={3}
-                      placeholder="Tuliskan catatan hasil survey lapangan atau alasan persetujuan/penolakan..."
-                      className="w-full bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-gray-700 rounded-xl p-3 text-xs text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:outline-none focus:border-purple-600 dark:focus:border-purple-500 transition-all"
-                    />
-                  </div>
-
-                  <button
-                    onClick={() => handleUpdateStatus()} 
-                    disabled={saving}
-                    className="w-full bg-[#1e1b4b] hover:bg-purple-900 dark:bg-purple-600 dark:hover:bg-purple-500 disabled:bg-gray-300 dark:disabled:bg-gray-700 text-white text-xs font-bold rounded-xl py-3.5 transition-all shadow-sm"
-                  >
-                    {saving ? "Menyimpan Perubahan..." : "Simpan Status & Catatan"}
-                  </button>
-                </>
+                /* [BARU] Laporan bencana: berkas resmi, catatan, dan tombol Tolak / Survei / Rekomendasikan ke Kabid */
+                <BencanaAksiPetugas
+                  key={selected.id}
+                  raw={selected.raw}
+                  onBerkasTersimpan={(hasil) => {
+                    setSelected((s) => (s ? { ...s, raw: { ...s.raw, ...hasil } } : s))
+                    setData((prev) =>
+                      prev.map((d) => (d.id === selected?.id ? { ...d, raw: { ...d.raw, ...hasil } } : d))
+                    )
+                  }}
+                  onStatusTersimpan={() => {
+                    closeDetail()
+                    loadData()
+                  }}
+                />
               )}
             </div>
           </div>
