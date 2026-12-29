@@ -208,6 +208,8 @@ function AjukanBansosContent() {
     kecamatan: "",
     // [BARU] Data peserta yang diajukan
     jenisKepesertaan: "",
+    // [BARU] Kategori prioritas pemohon
+    kategoriPrioritas: "",
     hubunganKeluarga: "",
     tempatLahirPeserta: "",
     tanggalLahirPeserta: "",
@@ -330,6 +332,8 @@ function AjukanBansosContent() {
             desa: row.desa || prev.desa,
             kecamatan: row.kecamatan || prev.kecamatan,
             jenisKepesertaan: row.jenis_kepesertaan || "",
+            // [BARU] Kategori prioritas
+            kategoriPrioritas: row.kategori_prioritas || "",
             hubunganKeluarga: row.hubungan_keluarga || "",
             tempatLahirPeserta: row.tempat_lahir_peserta || "",
             tanggalLahirPeserta: isoKeTanggal(row.tanggal_lahir_peserta),
@@ -501,6 +505,8 @@ function AjukanBansosContent() {
         ...(editId ? { catatan_petugas: null, desil_verifikasi: null, penyakit_kronis: null } : {}),
         // [BARU] Kolom tambahan sesuai form POLINDA
         jenis_kepesertaan: formData.jenisKepesertaan,
+        // [BARU] Kategori prioritas
+        kategori_prioritas: formData.kategoriPrioritas,
         hubungan_keluarga: formData.hubunganKeluarga,
         no_kk: formData.noKk,
         nik_kepala_keluarga: formData.nikKepalaKeluarga,
@@ -784,6 +790,20 @@ function AjukanBansosContent() {
                       <option value="Reaktivasi">Reaktivasi</option>
                       <option value="Peralihan">Peralihan</option>
                     </select>
+                  </div>
+
+                  {/* [BARU] Kategori prioritas pemohon */}
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 mb-1.5">Kategori Prioritas <span className="text-red-500">*</span></label>
+                    <select name="kategoriPrioritas" value={formData.kategoriPrioritas} onChange={handleChange} className={inputCls}>
+                      <option value="">Pilih kategori prioritas</option>
+                      <option value="Ibu Hamil">Ibu Hamil</option>
+                      <option value="Penyandang Disabilitas dan ODGJ">Penyandang Disabilitas dan ODGJ</option>
+                      <option value="Penderita Penyakit Kronis">Penderita Penyakit Kronis</option>
+                      <option value="PPKS Lainnya dan Darurat Rawat Inap">PPKS Lainnya dan Darurat Rawat Inap</option>
+                      <option value="Tidak Termasuk Prioritas">Tidak Termasuk Prioritas</option>
+                    </select>
+                    <p className="text-[10px] text-gray-400 mt-1">Pilih kelompok yang paling sesuai dengan kondisi peserta yang diajukan.</p>
                   </div>
 
                   <div>
@@ -1078,6 +1098,7 @@ function AjukanBansosContent() {
                     type="button" onClick={nextStep}
                     disabled={
                       !formData.jenisKepesertaan ||
+                      !formData.kategoriPrioritas ||
                       !formData.hubunganKeluarga ||
                       !formData.namaWarga ||
                       formData.nik.length !== 16 ||
@@ -1109,6 +1130,7 @@ function AjukanBansosContent() {
                     ["RT/RW", `${formData.rt}/${formData.rw}`],
                     ["Desa, Kecamatan", `${formData.desa}, ${formData.kecamatan}`],
                     ["Jenis Kepesertaan", formData.jenisKepesertaan],
+                    ["Kategori Prioritas", formData.kategoriPrioritas],
                     ["Hubungan dengan KK", formData.hubunganKeluarga],
                     ["TTL Peserta", `${formData.tempatLahirPeserta}, ${formData.tanggalLahirPeserta}`],
                   ].map(([k, v]) => (
