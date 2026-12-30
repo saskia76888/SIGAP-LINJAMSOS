@@ -429,6 +429,12 @@ export default function ApprovalPage() {
                         {daftarPeserta(item.raw).length} peserta diajukan
                       </span>
                     )}
+                    {/* [BARU] Label kategori prioritas (disembunyikan kalau tidak termasuk prioritas) */}
+                    {item.jenis === "bansos" && item.raw.kategori_prioritas && item.raw.kategori_prioritas !== "Tidak Termasuk Prioritas" && (
+                      <span className="block text-[11px] font-semibold text-amber-700">
+                        Prioritas: {item.raw.kategori_prioritas}
+                      </span>
+                    )}
                     {/* [BARU] Kategori alasan penonaktifan */}
                     {item.jenis === "nonaktif" && (
                       <span className="block text-[11px] font-normal text-amber-700">
@@ -486,6 +492,7 @@ export default function ApprovalPage() {
 
                 <Section title={`Peserta yang Diajukan (${pesertaTerpilih.length} orang)`}>
                   <DetailRow label="Jenis Kepesertaan" value={labelJenisKepesertaan(raw.jenis_kepesertaan)} />
+                  <DetailRow label="Kategori Prioritas" value={raw.kategori_prioritas} />
                   <DetailRow label="Program" value={`BPJS PBI${raw.kategori_bantuan?.nama_kategori ? ` (${raw.kategori_bantuan.nama_kategori})` : ""}`} />
                   {pesertaTerpilih.map((p, i) => (
                     <div key={i} className="space-y-2 rounded-lg bg-white border border-gray-100 p-3">

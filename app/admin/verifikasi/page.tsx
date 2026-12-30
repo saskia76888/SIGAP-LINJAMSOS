@@ -388,6 +388,12 @@ export default function VerifikasiPage() {
                     <td className="py-4 px-6">
                       <p className="font-bold text-gray-900 dark:text-white text-sm capitalize">{item.judul}</p>
                       <p className="text-[11px] text-gray-400 dark:text-gray-500">Pengusul: {item.raw.users?.nama || "RT/RW Setempat"}</p>
+                      {/* [BARU] Label kategori prioritas (disembunyikan kalau tidak termasuk prioritas) */}
+                      {item.jenis === "bansos" && item.raw.kategori_prioritas && item.raw.kategori_prioritas !== "Tidak Termasuk Prioritas" && (
+                        <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30">
+                          Prioritas: {item.raw.kategori_prioritas}
+                        </span>
+                      )}
                     </td>
                     <td className="py-4 px-6">
                       <span className="bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-300 font-semibold px-2.5 py-1 rounded-md text-[10px] uppercase">
@@ -468,6 +474,7 @@ export default function VerifikasiPage() {
 
                 <Section title="Peserta yang Diajukan">
                   <DetailRow label="Jenis Kepesertaan" value={selected.raw.jenis_kepesertaan} />
+                  <DetailRow label="Kategori Prioritas" value={selected.raw.kategori_prioritas} />
                   <DetailRow label="Hubungan dengan KK" value={selected.raw.hubungan_keluarga} />
                   <DetailRow label="Nama Peserta" value={selected.raw.nama_warga} />
                   <DetailRow label="NIK Peserta" value={selected.raw.nik} />
